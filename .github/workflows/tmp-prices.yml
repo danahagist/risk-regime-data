@@ -1,0 +1,25 @@
+name: Temporary price pull
+on:
+  push:
+    branches: [tmp-price-pull]
+permissions:
+  contents: read
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q yfinance pandas
+      - run: |
+          python - <<'PY'
+          import yfinance as yf, pandas as pd
+          t = ["VOO", "AOR", "SCHD", "SGOV", "BIL"]
+          df = yf.download(t, start="2011-09-01", auto_adjust=True, progress=False, threads=False)["Close"]
+          m = df.resample("ME").last()
+          print("CSVSTART")
+          print(m.round(4).to_csv())
+          print("CSVEND")
+          print("LAST_DAILY", df.dropna(how="all").index[-1].date())
+          PY
